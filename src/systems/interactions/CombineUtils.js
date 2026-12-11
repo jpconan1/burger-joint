@@ -17,6 +17,9 @@ const _isBurgerToppingReady = (item) => {
     return false;
 };
 
+const _isPlateTopping = (item) => _isBurgerToppingReady(item) &&
+    !['mayo', 'bbq', 'burger_sauce'].includes(item.definitionId) && item.category !== 'sauce';
+
 export const _addIngredientToBurger = (burgerItem, feedItem) => {
     if (!burgerItem.state.toppings) burgerItem.state.toppings = [];
     const alreadyHas = burgerItem.state.toppings.some(t => t.definitionId === feedItem.definitionId);
@@ -61,10 +64,15 @@ export const _canContainerHoldItem = (container, target) => {
     if (containerId === 'plate') {
         const isUnwrappedBurger = (targetDef.category === 'burger' || target.definitionId.includes('burger')) && !targetState.isWrapped;
         const isCookedSide = (targetDef.category === 'side' || (targetDef.category === 'side_prep' && targetState.cook_level === 'cooked'));
+        const isBun = targetDef.category === 'bun';
+        const isLooseTopping = _isPlateTopping(target);
+        const contents = container.state.contents || [];
+        const hasBurgerFood = contents.some(c => c.category === 'burger' || c.category === 'bun' || _isPlateTopping(c));
+        if (isBun || isLooseTopping) return !contents.some(c => c.category === 'burger' || c.category === 'bun') || (isLooseTopping && hasBurgerFood);
+        if (_isCookedPatty(target)) return contents.some(c => c.category === 'burger' || c.category === 'bun');
 
         if (isUnwrappedBurger || isCookedSide) {
-            const contents = container.state.contents || [];
-            const hasBurger = contents.some(c => (c.definition.category === 'burger' || c.definitionId.includes('burger')));
+            const hasBurger = contents.some(c => (c.definition.category === 'burger' || c.definitionId.includes('burger')) || c.category === 'bun' || _isPlateTopping(c));
             const hasSide = contents.some(c => c.definition.category === 'side' || c.definition.category === 'side_prep');
 
             if (isUnwrappedBurger && !hasBurger) return true;
@@ -83,6 +91,51 @@ export const _canContainerHoldItem = (container, target) => {
     }
 
     return false;
+};
+
+export const _placeOnPlate = (plate, item, game) => {
+    if (!_canContainerHoldItem(plate, item)) return false;
+    const contents = plate.state.contents || (plate.state.contents = []);
+    const isBun = item.category === 'bun';
+    const isTopping = _isPlateTopping(item) || _isCookedPatty(item);
+    const burgerIndex = contents.findIndex(c => c.category === 'burger');
+    const bunIndex = contents.findIndex(c => c.category === 'bun');
+    if (burgerIndex >= 0 && isTopping) {
+        const burger = _tryCombine(contents[burgerIndex], item);
+        if (!burger) return false;
+        contents[burgerIndex] = burger;
+        return true;
+    }
+    if (bunIndex >= 0 && isTopping) {
+        const burger = _tryCombine(contents[bunIndex], item);
+        if (!burger) return false;
+        contents[bunIndex] = burger;
+        return true;
+    }
+    if (isBun) {
+        const toppings = contents.filter(c => _isPlateTopping(c));
+        if (toppings.length) {
+            const burger = new ItemInstance('plain_burger');
+            burger.state.bun = item;
+            burger.state.toppings = toppings;
+            plate.state.contents = contents.filter(c => !_isPlateTopping(c));
+            plate.state.contents.push(burger);
+            return true;
+        }
+    }
+    contents.push(item);
+    if (['tomato_slice', 'pickle_slice'].includes(item.definitionId) &&
+        !contents.some(c => c !== item && (c.category === 'bun' || c.category === 'burger' || _isPlateTopping(c)))) {
+        plate.definitionId = 'dirty_plate';
+        plate.state.dirtyLayers = new ItemInstance('dirty_plate').state.dirtyLayers;
+        const name = item.definitionId === 'tomato_slice' ? 'tomato' : 'pickle';
+        game?.startChefInfraction?.([
+            "Are you stupid? You're fucking up the plates.",
+            `You're gonna put the bun right in that puddle of ${name} juice, huh?`,
+            'Fucking disgusting.'
+        ], 0.1);
+    }
+    return true;
 };
 
 export const _canContainerDispenseTo = (container, held) => {
@@ -138,7 +191,7 @@ export const _applyIngredientToHeld = (held, ingredient) => {
     return targetBurger;
 };
 
-export const _tryCombine = (held, target) => {
+export const _tryCombine = (held, target, game) => {
     const isBurger = (i) => i.category === 'burger';
     const isWrapper = (i) => i.definitionId === 'wrapper';
     const isPlate = (i) => i.definitionId === 'plate' && (i.state?.count || 1) === 1;
@@ -260,14 +313,10 @@ export const _tryCombine = (held, target) => {
     }
 
     // 7. Plate Combining
-    if (held.definitionId === 'plate' && _canContainerHoldItem(held, target)) {
-        if (!held.state.contents) held.state.contents = [];
-        held.state.contents.push(target);
+    if (held.definitionId === 'plate' && _placeOnPlate(held, target, game)) {
         return held;
     }
-    if (target.definitionId === 'plate' && _canContainerHoldItem(target, held)) {
-        if (!target.state.contents) target.state.contents = [];
-        target.state.contents.push(held);
+    if (target.definitionId === 'plate' && _placeOnPlate(target, held, game)) {
         return target;
     }
 

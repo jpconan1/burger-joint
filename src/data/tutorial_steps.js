@@ -11,22 +11,6 @@
  * - predicate: (gameState, entity) => boolean. Return true to show bubble.
  */
 
-const isPattyBoxPresent = (gameState) => {
-    // Check held item (Safety check for player existence)
-    if (gameState.player && gameState.player.heldItem && gameState.player.heldItem.definitionId === 'patty_box') return true;
-
-    // Check grid for dropped box
-    if (gameState.grid) {
-        for (let y = 0; y < gameState.grid.height; y++) {
-            for (let x = 0; x < gameState.grid.width; x++) {
-                const cell = gameState.grid.getCell(x, y);
-                if (cell.object && cell.object.definitionId === 'patty_box') return true;
-            }
-        }
-    }
-    return false;
-};
-
 const isPattyCooking = (gameState) => {
     const mainRoom = gameState.rooms['main'];
     if (!mainRoom) return false;
@@ -40,60 +24,6 @@ const isPattyCooking = (gameState) => {
         }
     }
     return false;
-};
-
-const isPattyOrBurger = (gameState) => {
-    const mainRoom = gameState.rooms['main'];
-    if (!mainRoom) return false;
-
-    const checkObject = (obj) => {
-        if (!obj) return false;
-        if (obj.definitionId.includes('burger')) return true;
-        // Check for patty in any state (raw, cooking, cooked)
-        if (obj.definitionId === 'beef_patty') return true;
-        return false;
-    };
-
-    // Check held item
-    if (gameState.player && gameState.player.heldItem) {
-        if (checkObject(gameState.player.heldItem)) return true;
-    }
-
-    // Check grid
-    for (let y = 0; y < mainRoom.height; y++) {
-        for (let x = 0; x < mainRoom.width; x++) {
-            const cell = mainRoom.getCell(x, y);
-            if (cell.object && checkObject(cell.object)) return true;
-        }
-    }
-    return false;
-};
-
-const areAllEssentialsInKitchen = (gameState) => {
-    const mainRoom = gameState.rooms['main'];
-    if (!mainRoom) return false;
-
-    const essentials = new Set(['patty_box', 'bun_box', 'wrapper_box', 'bag_box']);
-    const found = new Set();
-
-    // Check grid
-    for (let y = 0; y < mainRoom.height; y++) {
-        for (let x = 0; x < mainRoom.width; x++) {
-            const cell = mainRoom.getCell(x, y);
-            if (cell.object && essentials.has(cell.object.definitionId)) {
-                found.add(cell.object.definitionId);
-            }
-        }
-    }
-
-    // Check player held item if in main room
-    if (gameState.currentRoomId === 'main' && gameState.player && gameState.player.heldItem) {
-        if (essentials.has(gameState.player.heldItem.definitionId)) {
-            found.add(gameState.player.heldItem.definitionId);
-        }
-    }
-
-    return found.size === essentials.size;
 };
 
 const isBurgerWithState = (gameState, isWrapped) => {
@@ -121,30 +51,41 @@ const isBurgerWithState = (gameState, isWrapped) => {
     return false;
 };
 
-const isBurgerInBag = (gameState) => {
-    const mainRoom = gameState.rooms['main'];
-    if (!mainRoom) return false;
-
-    const checkBag = (item) => {
-        if (!item) return false;
-        // Check if item is a bag
-        if (item.definitionId !== 'bag') return false;
-
-        // Check contents
-        if (item.state && item.state.contents) {
-            return item.state.contents.some(content => content.definitionId.includes('burger'));
-        }
-        return false;
+const getTakeoutBagGoods = (item) => {
+    if (item?.definitionId !== 'bag') return null;
+    const contents = item.state?.contents || [];
+    return {
+        burger: contents.some(content => content.definitionId.includes('burger') && content.state?.isWrapped),
+        fries: contents.some(content => content.definitionId === 'fries')
     };
+};
 
-    // Check held item
-    if (gameState.player && checkBag(gameState.player.heldItem)) return true;
+const hasTakeoutBag = (gameState, matches) => {
+    if (matches(getTakeoutBagGoods(gameState.player?.heldItem))) return true;
+    const room = gameState.rooms.main;
+    if (!room) return false;
+    for (let y = 0; y < room.height; y++) {
+        for (let x = 0; x < room.width; x++) {
+            if (matches(getTakeoutBagGoods(room.getCell(x, y).object))) return true;
+        }
+    }
+    return false;
+};
 
-    // Check grid
-    for (let y = 0; y < mainRoom.height; y++) {
-        for (let x = 0; x < mainRoom.width; x++) {
-            const cell = mainRoom.getCell(x, y);
-            if (cell.object && checkBag(cell.object)) return true;
+const hasPartlyPackedTakeoutBag = (gameState) =>
+    hasTakeoutBag(gameState, goods => goods && (goods.burger || goods.fries));
+
+const isTakeoutBagPacked = (gameState) =>
+    hasTakeoutBag(gameState, goods => goods && goods.burger && goods.fries);
+
+const hasTakeoutItem = (gameState, matches) => {
+    const check = (item) => item && (matches(item) || item.state?.contents?.some(check));
+    if (check(gameState.player?.heldItem)) return true;
+    const room = gameState.rooms.main;
+    if (!room) return false;
+    for (let y = 0; y < room.height; y++) {
+        for (let x = 0; x < room.width; x++) {
+            if (check(room.getCell(x, y).object)) return true;
         }
     }
     return false;
@@ -196,28 +137,6 @@ const isPlateOnServiceCounter = (gameState) => {
     return false;
 };
 
-const isTicket3Active = (gameState) => {
-    if (!gameState.activeTickets) return false;
-    return gameState.activeTickets.some(t => t.id === 3);
-};
-
-const isItemInChute = (gameState, itemId) => {
-    // 1. Landing spot (0, 7)
-    const mainRoom = gameState.rooms['main'];
-    if (mainRoom) {
-        const cell = mainRoom.getCell(0, 7);
-        if (cell.object && cell.object.definitionId === itemId) return true;
-    }
-    // 2. Falling
-    if (gameState.fallingBoxes && gameState.fallingBoxes.some(fb => fb.item?.definitionId === itemId)) return true;
-    return false;
-};
-
-const getBagBurgerCount = (item) => {
-    if (!item || item.definitionId !== 'bag' || !item.state || !item.state.contents) return 0;
-    return item.state.contents.filter(c => c.definitionId.includes('burger')).length;
-};
-
 const isFryBagPresent = (gameState) => {
     const mainRoom = gameState.rooms['main'];
     if (!mainRoom) return false;
@@ -253,12 +172,7 @@ const isFriesCooking = (gameState) => {
     return false;
 };
 
-const isTicket4Active = (gameState) => {
-    if (!gameState.activeTickets) return false;
-    return gameState.activeTickets.some(t => t.id === 4);
-};
-
-const DISABLED_TUTORIAL_STEPS = [
+export const TUTORIAL_STEPS = [
     {
         id: 'pickup_patty',
         text: "Pick up!\n[PICK_UP]",
@@ -273,35 +187,16 @@ const DISABLED_TUTORIAL_STEPS = [
         }
     },
     {
-        id: 'pickup_bags',
-        text: "Get the take out bags!",
-        targetType: 'bag_box',
-        completionPredicate: (gameState) => {
-            return gameState.player.heldItem && gameState.player.heldItem.definitionId === 'bag_box';
-        },
-        predicate: (gameState, entity) => {
-            if (gameState.dayNumber !== 1) return false;
-            return isTicket3Active(gameState);
-        }
-    },
-    {
-        id: 'pickup_wrappers',
-        text: "Wrap takeout burgers!",
-        targetType: 'wrapper_box',
-        completionPredicate: (gameState) => {
-            return gameState.player.heldItem && gameState.player.heldItem.definitionId === 'wrapper_box';
-        },
-        predicate: (gameState, entity) => {
-            if (gameState.dayNumber !== 1) return false;
-            // Only show after bag box is moved from chute
-            return isTicket3Active(gameState) && !isItemInChute(gameState, 'bag_box');
-        }
-    },
-    {
         id: 'deal_patty',
         text: "Deal!\n[INTERACT]",
         targetType: 'GRILL',
         completionPredicate: (gameState) => isPattyCooking(gameState),
+        onComplete: (gameState) => {
+            gameState.tutorialFlags.pattyGrilled = true;
+            if (!gameState.powerupSystem.isPowerupPresent('keroscene')) {
+                gameState.powerupSystem.spawnPowerup({ id: 'keroscene', interval: 60000, timer: 0 });
+            }
+        },
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
             if (gameState.currentRoomId !== 'main') return false;
@@ -309,24 +204,29 @@ const DISABLED_TUTORIAL_STEPS = [
             // Only show if holding a patty box
             if (!gameState.player.heldItem || gameState.player.heldItem.definitionId !== 'patty_box') return false;
 
-            // Find all grills to identify the middle one
-            const grills = [];
             const mainRoom = gameState.rooms['main'];
-            if (mainRoom) {
+            if (!mainRoom) return false;
+            for (let x = 0; x < mainRoom.width; x++) {
                 for (let y = 0; y < mainRoom.height; y++) {
-                    for (let x = 0; x < mainRoom.width; x++) {
-                        const cell = mainRoom.getCell(x, y);
-                        if (cell.type.id === 'GRILL') {
-                            grills.push({ x, y, cell });
-                        }
+                    const cell = mainRoom.getCell(x, y);
+                    if (cell.type.id === 'GRILL') {
+                        return entity === cell;
                     }
                 }
             }
-
-            if (grills.length === 0) return false;
-            grills.sort((a, b) => a.x - b.x);
-            const middleIndex = Math.floor((grills.length - 1) / 2);
-            return entity === grills[middleIndex].cell;
+            return false;
+        }
+    },
+    {
+        id: 'cook_extra',
+        text: "Cook extra!",
+        targetType: 'GRILL',
+        completionPredicate: (gameState) => (gameState.tutorialFlags.grilledPatties?.size || 0) >= 2,
+        predicate: (gameState, entity) => {
+            return gameState.dayNumber === 1 &&
+                gameState.currentRoomId === 'main' &&
+                gameState.tutorialFlags.pattyGrilled &&
+                !entity.object;
         }
     },
     {
@@ -336,27 +236,34 @@ const DISABLED_TUTORIAL_STEPS = [
         completionPredicate: (gameState) => isHoldingPlate(gameState) || isPlateOnServiceCounter(gameState),
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
-            // Show after patty starts cooking if no plate yet
-            return isPattyCooking(gameState) && !isHoldingPlate(gameState) && !isPlateOnServiceCounter(gameState);
+            // Show after the first unwrapped burger is built if no plate yet
+            return isBurgerWithState(gameState, false) && !isHoldingPlate(gameState) && !isPlateOnServiceCounter(gameState);
         }
     },
     {
         id: 'plate_here',
-        text: "Plate here!",
-        targetType: 'SERVICE',
-        completionPredicate: (gameState) => isPlateOnServiceCounter(gameState),
-        onComplete: (gameState) => {
-            gameState.powerupSystem.spawnPowerup({ id: 'keroscene', interval: 60000, timer: 0 });
-        },
+        text: "Plate the [burger.png]!",
+        targetType: 'plain_burger',
+        completionPredicate: (gameState) => isBurgerOnPlate(gameState),
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
             if (!isHoldingPlate(gameState)) return false;
-
-            // Target first service counter (4, 0)
-            const mainRoom = gameState.rooms['main'];
-            if (mainRoom) {
-                const targetCell = mainRoom.getCell(4, 0);
-                return entity === targetCell;
+            return entity.object?.definitionId === 'plain_burger' && !entity.object.state?.isWrapped;
+        }
+    },
+    {
+        id: 'sell_burger',
+        text: "Sell the [burger.png]!",
+        targetType: 'SERVICE',
+        completionPredicate: (gameState) => !!gameState.tutorialFlags.burgerSold,
+        predicate: (gameState, entity) => {
+            if (gameState.dayNumber !== 1 || !isBurgerOnPlate(gameState)) return false;
+            const room = gameState.rooms.main;
+            for (let y = 0; y < room.height; y++) {
+                for (let x = 0; x < room.width; x++) {
+                    const cell = room.getCell(x, y);
+                    if (cell.type.id === 'SERVICE') return entity === cell;
+                }
             }
             return false;
         }
@@ -366,13 +273,13 @@ const DISABLED_TUTORIAL_STEPS = [
         text: "POWERUP! Try it!",
         targetType: 'keroscene',
         completionPredicate: (gameState) => {
-            // Only complete if the powerup was actually spawned and then used/collected
-            return gameState.powerupSystem.tutorialPowerupSpawned &&
+            return gameState.tutorialFlags.pattyGrilled &&
                 !gameState.powerupSystem.isPowerupPresent('keroscene');
         },
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
-            return gameState.powerupSystem.isPowerupPresent('keroscene');
+            return gameState.tutorialFlags.pattyGrilled &&
+                gameState.powerupSystem.isPowerupPresent('keroscene');
         }
     },
     {
@@ -384,7 +291,8 @@ const DISABLED_TUTORIAL_STEPS = [
         },
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
-            return isPlateOnServiceCounter(gameState);
+            return [...(gameState.tutorialFlags.grilledPatties || [])]
+                .some(patty => patty.state?.cook_level === 'cooked');
         }
     },
     {
@@ -409,33 +317,13 @@ const DISABLED_TUTORIAL_STEPS = [
         }
     },
     {
-        id: 'plate_burger',
-        text: "Plate the burger!",
-        targetType: 'plate',
-        completionPredicate: (gameState) => isBurgerOnPlate(gameState),
-        predicate: (gameState, entity) => {
-            if (gameState.dayNumber !== 1) return false;
-
-            // Only show if player is holding an unwrapped burger
-            const held = gameState.player?.heldItem;
-            if (!held || !held.definitionId.includes('burger') || held.state.isWrapped) return false;
-
-            // Target the plate on service counter (4, 0)
-            const mainRoom = gameState.rooms['main'];
-            if (mainRoom && entity === mainRoom.getCell(4, 0)) {
-                return entity.object && entity.object.definitionId === 'plate';
-            }
-            return false;
-        }
-    },
-    {
         id: 'get_fry_bag',
-        text: "Get [fry_bag.png]!",
+        text: "Get fries!\n[INTERACT]",
         targetType: 'fry_box',
         completionPredicate: (gameState) => isFryBagPresent(gameState),
         predicate: (gameState, entity) => {
             if (gameState.dayNumber !== 1) return false;
-            return isTicket4Active(gameState) && !isFryBagPresent(gameState);
+            return !isFryBagPresent(gameState);
         }
     },
     {
@@ -458,49 +346,89 @@ const DISABLED_TUTORIAL_STEPS = [
             return obj && (obj.definitionId === 'fry_bag' || obj.definitionId === 'fry_bag_open');
         }
     },
-
     {
-        id: 'pack_burger',
-        text: "Put in [bag.png]!",
-        targetType: 'plain_burger',
-        completionPredicate: (gameState) => isBurgerInBag(gameState),
+        id: 'make_fries_plate',
+        text: "Make this plate!",
+        targetType: 'SERVICE',
+        completionPredicate: (gameState) => !!gameState.tutorialFlags.secondTicketSold,
         predicate: (gameState, entity) => {
-            if (gameState.dayNumber !== 1) return false;
-            // Target wrapped burgers only
-            if (entity.object && entity.object.definitionId.includes('burger') && entity.object.state.isWrapped) return true;
+            if (gameState.dayNumber !== 1 || !gameState.tutorialFlags.friesFinished) return false;
+            const room = gameState.rooms.main;
+            for (let y = 0; y < room.height; y++) {
+                for (let x = 0; x < room.width; x++) {
+                    const cell = room.getCell(x, y);
+                    if (cell.type.id === 'SERVICE') return entity === cell;
+                }
+            }
             return false;
         }
     },
     {
-        id: 'serve_at_counter',
-        text: "Put the\nbag here!",
-        targetType: 'SERVICE',
-        completionPredicate: (gameState) => {
-            // Check if there is a bag on the service counter
-            if (gameState.grid) {
-                for (let y = 0; y < gameState.grid.height; y++) {
-                    for (let x = 0; x < gameState.grid.width; x++) {
-                        const cell = gameState.grid.getCell(x, y);
-                        // Check for service counter with bag
-                        if (cell.type.id === 'SERVICE' && cell.object && cell.object.definitionId === 'bag') {
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
-        },
+        id: 'get_to_go_supplies',
+        text: "Get to-go supplies!",
+        targetType: 'side_cup_box',
+        completionPredicate: (gameState) => gameState.player?.heldItem?.definitionId === 'side_cup_box',
+        onComplete: (gameState) => { gameState.tutorialFlags.sideCupBoxPickedUp = true; },
+        predicate: (gameState) => gameState.dayNumber === 1 &&
+            (gameState.incomingTicket?.id === 3 || gameState.activeTickets?.some(ticket => ticket.id === 3))
+    },
+    {
+        id: 'wrap_takeout_burger',
+        text: "Wrap to-go [burger.png]!",
+        targetType: 'wrapper_box',
+        completionPredicate: (gameState) => hasTakeoutItem(gameState, item =>
+            item.definitionId.includes('burger') && !!item.state?.isWrapped),
+        onComplete: (gameState) => { gameState.tutorialFlags.takeoutBurgerWrapped = true; },
+        predicate: (gameState) => gameState.dayNumber === 1 && !!gameState.tutorialFlags.sideCupBoxSetDown
+    },
+    {
+        id: 'cup_takeout_fries',
+        text: "Cup to-go [fries.png]!",
+        targetType: 'side_cup_box',
+        completionPredicate: (gameState) => hasTakeoutItem(gameState, item => item.definitionId === 'fries'),
+        onComplete: (gameState) => { gameState.tutorialFlags.takeoutFriesCupped = true; },
+        predicate: (gameState) => gameState.dayNumber === 1 && !!gameState.tutorialFlags.sideCupBoxSetDown
+    },
+
+    {
+        id: 'bag_takeout_order',
+        text: "Bag the [wrapped-burger.png] and [cupped-fries.png]!",
+        targetType: 'bag_box',
+        completionPredicate: (gameState) => hasPartlyPackedTakeoutBag(gameState),
+        onComplete: (gameState) => { gameState.tutorialFlags.takeoutBagStarted = true; },
+        predicate: (gameState) => gameState.dayNumber === 1 &&
+            gameState.tutorialFlags.takeoutBurgerWrapped && gameState.tutorialFlags.takeoutFriesCupped
+    },
+    {
+        id: 'finish_takeout_bag',
+        text: (gameState, entity) => getTakeoutBagGoods(entity.object)?.burger
+            ? "Add [cupped-fries.png]!"
+            : "Add [wrapped-burger.png]!",
+        targetType: 'bag',
+        completionPredicate: (gameState) => isTakeoutBagPacked(gameState),
+        onComplete: (gameState) => { gameState.tutorialFlags.takeoutBagPacked = true; },
         predicate: (gameState, entity) => {
-            if (gameState.dayNumber !== 1) return false;
-            // Show only if PLAYER is holding a bag with a burger
-            const held = gameState.player ? gameState.player.heldItem : null;
-            if (held && held.definitionId === 'bag' && held.state.contents && held.state.contents.some(c => c.definitionId.includes('burger'))) {
-                return true;
+            const goods = getTakeoutBagGoods(entity.object);
+            return gameState.dayNumber === 1 && gameState.tutorialFlags.takeoutBagStarted &&
+                goods && (goods.burger || goods.fries) && !(goods.burger && goods.fries);
+        }
+    },
+    {
+        id: 'sell_takeout_order',
+        text: "Sell it!!",
+        targetType: 'SERVICE',
+        completionPredicate: (gameState) => !!gameState.tutorialFlags.thirdTicketSold,
+        predicate: (gameState, entity) => {
+            if (gameState.dayNumber !== 1 || !gameState.tutorialFlags.takeoutBagPacked) return false;
+            const room = gameState.rooms.main;
+            for (let y = 0; y < room.height; y++) {
+                for (let x = 0; x < room.width; x++) {
+                    const cell = room.getCell(x, y);
+                    if (cell.type.id === 'SERVICE') return entity === cell;
+                }
             }
             return false;
         }
     }
 
 ];
-
-export const TUTORIAL_STEPS = [];

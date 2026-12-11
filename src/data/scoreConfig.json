@@ -2,7 +2,7 @@
   "base_burger": 5,
   "base_chicken_burger": 7,
   "fries": 3.50,
-  "sweet_potato_fries": 3.50,
+  "sweet_potato_fries": 5.00,
   "take_out_bonus": 4,
   "toppings": {
     "tomato_slice": 2.00,

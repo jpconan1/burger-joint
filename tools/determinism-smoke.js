@@ -113,7 +113,6 @@ function makePlainBagTicket(id) {
     const group = new OrderGroup('bag');
     group.addBurger({ base: 'Burger', bun: 'plain_bun', modifications: ['beef_patty'] });
     ticket.addGroup(group);
-    ticket.calculateParTime();
     return ticket;
 }
 

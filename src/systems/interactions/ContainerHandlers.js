@@ -7,10 +7,11 @@ import {
     _canContainerHoldItem,
     _canContainerDispenseTo,
     _applyIngredientToHeld,
+    _placeOnPlate,
 } from './CombineUtils.js';
 
 // --- GENERIC CONTAINER: DEAL (Dispense from held container) ---
-export const handle_container_deal = (player, cell) => {
+export const handle_container_deal = (player, cell, game) => {
     const held = player.heldItem;
     if (!held) return false;
 
@@ -27,7 +28,7 @@ export const handle_container_deal = (player, cell) => {
                 }
             } else {
                 const realItem = new ItemInstance(prodId);
-                const result = _tryCombine(realItem, cell.object);
+                const result = _tryCombine(realItem, cell.object, game);
                 if (result) {
                     cell.object = result;
                     held.state.isOpen = true;
@@ -118,7 +119,7 @@ export const handle_container_deal = (player, cell) => {
             return true;
         }
     } else {
-        const result = _tryCombine(itemToDispense, cell.object);
+        const result = _tryCombine(itemToDispense, cell.object, game);
         if (result) {
             cell.object = result;
             consumeAction();
@@ -130,7 +131,7 @@ export const handle_container_deal = (player, cell) => {
 };
 
 // --- GENERIC CONTAINER: COLLECT (Suck Up) ---
-export const handle_container_collect = (player, cell) => {
+export const handle_container_collect = (player, cell, game) => {
     const held = player.heldItem;
     if (!held) return false;
 
@@ -168,20 +169,9 @@ export const handle_container_collect = (player, cell) => {
         let updateSource = null;
 
         if (held.definitionId === 'plate') {
-            const def = target.definition || {};
-            const isUnwrappedBurger = (def.category === 'burger' || target.definitionId.includes('burger')) && !target.state.isWrapped;
-            const isCookedSide = (def.category === 'side' || (def.category === 'side_prep' && target.state.cook_level === 'cooked'));
-
-            if (isUnwrappedBurger || isCookedSide) {
-                if (!held.state.contents) held.state.contents = [];
-                const hasBurger = held.state.contents.some(c => (c.definition.category === 'burger' || c.definitionId.includes('burger')));
-                const hasSide = held.state.contents.some(c => c.definition.category === 'side' || c.definition.category === 'side_prep');
-
-                if ((isUnwrappedBurger && !hasBurger) || (isCookedSide && !hasSide)) {
-                    held.state.contents.push(target);
-                    cell.object = null;
-                    return true;
-                }
+            if (_placeOnPlate(held, target, game)) {
+                cell.object = null;
+                return true;
             }
             return false;
         }
@@ -233,8 +223,13 @@ export const handle_container_collect = (player, cell) => {
         // handles it correctly by taking one plate from the stack.
         if (target.definitionId === 'plate' && (target.state?.count || 1) > 1) return false;
 
-        const result = _tryCombine(held, target);
+        const result = _tryCombine(held, target, game);
         if (result) {
+            if (result === target && ['plate', 'dirty_plate'].includes(result.definitionId)) {
+                cell.object = result;
+                player.heldItem = null;
+                return true;
+            }
             player.heldItem = result;
             cell.object = null;
             return true;
@@ -245,7 +240,7 @@ export const handle_container_collect = (player, cell) => {
 };
 
 // --- PICK UP INTO HELD STACKED CONTAINER (Insert/Plate) ---
-export const handle_stacked_container_pickup = (player, cell) => {
+export const handle_stacked_container_pickup = (player, cell, game) => {
     const container = player.heldItem;
     if (!_isStackableContainer(container)) return false;
 
@@ -257,7 +252,8 @@ export const handle_stacked_container_pickup = (player, cell) => {
         if (potentialItem && _canContainerHoldItem(container, potentialItem)) {
             const newContainer = new ItemInstance(container.definitionId);
             const realItem = _getPossibleDispensedItem(target, true);
-            newContainer.state.contents = [realItem];
+            if (newContainer.definitionId === 'plate') _placeOnPlate(newContainer, realItem, game);
+            else newContainer.state.contents = [realItem];
             cell.object = newContainer;
             container.state.count--;
             if (target.type === ItemType.Box) target.state.isOpen = true;
@@ -270,7 +266,8 @@ export const handle_stacked_container_pickup = (player, cell) => {
     if (potentialItem && _canContainerHoldItem(container, potentialItem)) {
         const itemToTake = _getPossibleDispensedItem(target, true);
         if (!container.state.contents) container.state.contents = [];
-        container.state.contents.push(itemToTake);
+        if (container.definitionId === 'plate') _placeOnPlate(container, itemToTake, game);
+        else container.state.contents.push(itemToTake);
         if (target.type === ItemType.Box) {
             target.state.isOpen = true;
         } else {
@@ -283,7 +280,7 @@ export const handle_stacked_container_pickup = (player, cell) => {
 };
 
 // --- ITEM: STACKED CONTAINER (Insert, Plate, etc.) ---
-export const stacked_container_interact = (player, target, cell) => {
+export const stacked_container_interact = (player, target, cell, game) => {
     const contents = target.state.contents || [];
     const count = target.state.count || 1;
     const held = player.heldItem;
@@ -322,13 +319,15 @@ export const stacked_container_interact = (player, target, cell) => {
             const newContainer = new ItemInstance(target.definitionId);
             target.state.count--;
             if (target.state.count <= 0) cell.object = null;
-            newContainer.state.contents = [held];
+            if (newContainer.definitionId === 'plate') _placeOnPlate(newContainer, held, game);
+            else newContainer.state.contents = [held];
             player.heldItem = newContainer;
             return true;
         }
         if (count === 1 && _canContainerHoldItem(target, held)) {
             if (!target.state.contents) target.state.contents = [];
-            target.state.contents.push(held);
+            if (target.definitionId === 'plate') _placeOnPlate(target, held, game);
+            else target.state.contents.push(held);
             player.heldItem = null;
             return true;
         }
@@ -347,7 +346,7 @@ export const stacked_container_interact = (player, target, cell) => {
                     const item = targetContents[targetContents.length - 1];
                     if (_canContainerHoldItem(held, item)) {
                         if (!held.state.contents) held.state.contents = [];
-                        held.state.contents.push(targetContents.pop());
+                        _placeOnPlate(held, targetContents.pop(), game);
                         return true;
                     }
                 }
@@ -356,7 +355,7 @@ export const stacked_container_interact = (player, target, cell) => {
                     const item = heldContents[heldContents.length - 1];
                     if (_canContainerHoldItem(target, item)) {
                         if (!target.state.contents) target.state.contents = [];
-                        target.state.contents.push(heldContents.pop());
+                        _placeOnPlate(target, heldContents.pop(), game);
                         return true;
                     }
                 }
@@ -408,7 +407,7 @@ export const stacked_container_interact = (player, target, cell) => {
     return false;
 };
 
-export const stacked_container_pickup = (player, target, cell) => {
+export const stacked_container_pickup = (player, target, cell, game) => {
     const held = player.heldItem;
     const container = target;
 
@@ -450,7 +449,8 @@ export const stacked_container_pickup = (player, target, cell) => {
                 const newContainer = new ItemInstance(container.definitionId);
                 container.state.count--;
                 if (container.state.count <= 0) cell.object = null;
-                newContainer.state.contents = [held];
+                if (newContainer.definitionId === 'plate') _placeOnPlate(newContainer, held, game);
+                else newContainer.state.contents = [held];
                 player.heldItem = newContainer;
                 return true;
             }
@@ -459,7 +459,8 @@ export const stacked_container_pickup = (player, target, cell) => {
 
         if (_canContainerHoldItem(container, held)) {
             if (!container.state.contents) container.state.contents = [];
-            container.state.contents.push(held);
+            if (container.definitionId === 'plate') _placeOnPlate(container, held, game);
+            else container.state.contents.push(held);
             player.heldItem = null;
             return true;
         }

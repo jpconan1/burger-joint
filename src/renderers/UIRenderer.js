@@ -55,7 +55,64 @@ export function drawHUD(renderer, gameState) {
     }
 
     ctx.restore();
+    drawPowerupCooldowns(renderer, gameState);
     drawPauseButton(renderer, gameState);
+}
+
+function drawPowerupCooldowns(renderer, gameState) {
+    if (!gameState.isDayActive || gameState.isTutorialMode) return;
+    const powerups = gameState.powerupSystem;
+    if (!powerups) return;
+
+    const ctx = renderer.ctx;
+    const size = 56;
+    const gap = 8;
+    const configs = powerups.powerupConfigs;
+    const x = Math.max(8, renderer.canvas.width - 92 - size);
+    const startY = 168;
+    const background = renderer.assetLoader.get(ASSETS.UI.BUTTON_BACKGROUND);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    configs.forEach((config, index) => {
+        const icon = renderer.assetLoader.get(DEFINITIONS[config.id]?.texture);
+        const y = startY + index * (size + gap);
+        if (background) ctx.drawImage(background, x, y, size, size);
+        if (icon) {
+            const iconSize = size - 10;
+            ctx.drawImage(icon, x + 5, y + 5, iconSize, iconSize);
+        }
+
+        if (powerups.isPowerupPresent(config.id)) return;
+
+        // A blocked spawn remains almost ready until an empty counter appears.
+        const progress = Math.min(config.timer / config.interval, 0.98);
+        const centerX = x + size / 2;
+        const centerY = y + size / 2;
+        const angle = -Math.PI / 2 + progress * Math.PI * 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, size, size);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        if (progress <= 0) {
+            ctx.fillRect(x, y, size, size);
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, size, angle, Math.PI * 1.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX + Math.cos(angle) * size, centerY + Math.sin(angle) * size);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+        ctx.restore();
+    });
+    ctx.restore();
 }
 
 export function drawControlsHelp(renderer, gameState) {

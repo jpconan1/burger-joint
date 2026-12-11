@@ -55,7 +55,7 @@ export function renderTitleScreen(renderer, selection = 0) {
     const startY = canvas.height / 2 + 30; // Push down a bit
     const spacing = 60;
 
-    const options = ['New Game', 'Tutorial', 'Settings'];
+    const options = ['New Game', 'Settings'];
 
     options.forEach((opt, index) => {
         const y = startY + (index * spacing);

@@ -79,7 +79,6 @@ export function makeTicket(id, containerType, modifications, items = []) {
     items.forEach(itemId => group.addItem(itemId));
     group.payout = 0;
     ticket.addGroup(group);
-    ticket.calculateParTime();
     return ticket;
 }
 

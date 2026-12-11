@@ -377,12 +377,6 @@ export class Renderer {
                     else if (cell.state.status === 'done') tileTexture = ASSETS.TILES.SODA_FOUNTAIN_EMPTY;
                 }
 
-                if (cell.type.id === 'SHUTTER_DOOR') {
-                    if (cell.state && cell.state.hasOwnProperty('isOpen') && !cell.state.isOpen) {
-                        tileTexture = ASSETS.TILES.SHUTTER_TILE_CLOSED;
-                    }
-                }
-
                 if (cell.type.id === 'PRINTER') {
                     // Removed: Printer logic (now handled by hanging tickets)
                 }
@@ -621,6 +615,9 @@ export class Renderer {
             if (gameState.player && Math.round(gameState.player.visualY) === y) {
                 ObjectRenderer.drawPlayer(this, gameState);
             }
+            if (gameState.cutsceneChef && Math.round(gameState.cutsceneChef.visualY) === y) {
+                ObjectRenderer.drawPlayer(this, gameState, gameState.cutsceneChef);
+            }
 
             // Draw large decorations (e.g. board_rack_double) after all tiles in this row
             // so they appear on top of adjacent counter tiles they overlap
@@ -711,6 +708,8 @@ export class Renderer {
             this.worldCanvas.height * this.zoomLevel                 // Destination height (scaled)
         );
         this.ctx.restore();
+
+        if (gameState.gameState === 'NEW_GAME_CUTSCENE') return;
 
         // 4. Draw UI Overlays (Screen Space)
         if (gameState.isViewingOrders) {

@@ -22,6 +22,7 @@ import { InputManager } from './systems/InputManager.js';
 import { ServiceCycle } from './systems/ServiceCycle.js';
 
 import { AlertSystem } from './systems/AlertSystem.js';
+import { DialogueSystem } from './systems/DialogueSystem.js';
 import { PowerupSystem } from './systems/PowerupSystem.js';
 import { GameClock } from './utils/GameClock.js';
 import { Random } from './utils/Random.js';
@@ -72,6 +73,7 @@ export class Game {
 
 
         this.alertSystem = new AlertSystem(this);
+        this.dialogueSystem = new DialogueSystem(this);
         this.settings = new Settings();
         this.audioSystem = new AudioSystem(this.settings);
 
@@ -93,8 +95,12 @@ export class Game {
         this.inputManager = new InputManager(this);
         this.serviceCycle = new ServiceCycle(this);
 
-        this.gameState = 'TITLE'; // TITLE, TUTORIAL_MENU, PLAYING, SETTINGS
-        this.titleSelection = 0; // 0: New Game, 1: Tutorial, 2: Settings
+        this.gameState = 'TITLE'; // TITLE, PLAYING, SETTINGS
+        this.cutsceneChef = null;
+        this.infractionAnimation = null;
+        this.cutscenePhase = 'ENTERING';
+        this.cutsceneWaitMs = 0;
+        this.titleSelection = 0; // 0: New Game, 1: Settings
         this.tutorialSelection = 0;
         this.isTutorialMode = false;
         this.currentTutorialIndex = -1;
@@ -135,6 +141,7 @@ export class Game {
         // Stability Meter
         this.stability = 100;
         this.maxStability = 100;
+        this.stabilityMeterLength = 1;
 
         // Shift Tracking
         this.currentShift = 'DAY'; // 'DAY' or 'NIGHT'
@@ -224,6 +231,12 @@ export class Game {
 
     startNewGame(options = {}) {
         console.log('Starting new game with default layout.');
+        if (this.dialogueSystem.isVisible) {
+            this.dialogueSystem.onComplete = null;
+            this.dialogueSystem.close();
+        }
+        this.infractionAnimation = null;
+        this.stabilityMeterLength = 1;
         this.isTutorialMode = false;
         this.currentTutorialIndex = -1;
         this.currentTutorialLesson = null;
@@ -232,9 +245,11 @@ export class Game {
         this.unlockMiniGameShown = false;
         this.starterSelection = { burgerId: 'beef_patty', sideId: 'fries' };
         this.menuSystem.setStarterMenu('beef_patty', 'fries');
-        this.pendingOrders = this.getStarterSupplyOrders('beef_patty', 'fries');
+        this.pendingOrders = [];
+        this.fallingBoxes = [];
         this.resetDeterministicRuntime();
         this.powerupSystem.resetRunState();
+        this.renderer?.tutorialOverlay?.reset();
 
         // Keep title/menu music clear unless entering hidden day-0 setup from gameplay.
         this.audioSystem.setMuffled(options.muffleTitle === true);
@@ -293,8 +308,106 @@ export class Game {
         this.testAlertShown = false;
 
         this.gameState = 'TITLE';
+        this.cutsceneChef = null;
         this.updateCapabilities();
 
+    }
+
+    startNewGameCutscene() {
+        this.startNewGame();
+        const chef = new Player(15, 3);
+        chef.texture = ASSETS.PLAYER.CHEF_DONE;
+        chef.toolTexture = null;
+        chef.moveSpeed = 12;
+        chef.facing = { x: -1, y: 0 };
+        chef.snap();
+        this.cutsceneChef = chef;
+        this.cutscenePhase = 'ENTERING';
+        this.cutsceneWaitMs = 0;
+        this.effects = [];
+        this.gameState = 'NEW_GAME_CUTSCENE';
+    }
+
+    updateNewGameCutscene(dt) {
+        const chef = this.cutsceneChef;
+        if (!chef) return;
+        chef.update(dt);
+        this.effects = this.effects.filter(effect => this.getEffectNow(effect) - effect.startTime < effect.duration);
+
+        if (chef.visualX !== chef.x) return;
+        if (this.cutscenePhase === 'ENTERING' && chef.x === this.player.x + 1) {
+            this.cutscenePhase = 'WAITING';
+        }
+        if (this.cutscenePhase === 'WAITING') {
+            this.cutsceneWaitMs += dt;
+            if (this.cutsceneWaitMs < 3000) return;
+            this.cutscenePhase = 'LEAVING';
+        }
+        if (this.cutscenePhase === 'LEAVING' && chef.x === 15) {
+            this.cutsceneChef = null;
+            this.effects = [];
+            this.startDay();
+            return;
+        }
+
+        const dx = this.cutscenePhase === 'ENTERING' ? -1 : 1;
+        const oldX = chef.x;
+        chef.facing = { x: dx, y: 0 };
+        chef.x += dx;
+        if (chef.x !== 15) {
+            this.addEffect(this.createEffect({
+                type: 'dust', x: oldX, y: chef.y,
+                rotation: Math.atan2(0, dx) - Math.PI,
+                duration: 300
+            }));
+        }
+    }
+
+    startChefCounterInfraction(item) {
+        const itemName = (item.definition?.label || item.definition?.displayName || item.definitionId)
+            .replaceAll('_', ' ');
+        this.startChefInfraction([
+            "You spilled my fucking coffee. Don't put shit on my counter ever.",
+            `You have the whole fucking kitchen to put shit wherever you want, and you come over here and knock over my coffee to put down your ${itemName}.`,
+            "I'm getting real sick of you."
+        ], 0.1);
+    }
+
+    startChefInfraction(pages, penaltyFraction = 0.1) {
+        if (this.dialogueSystem.isVisible || this.infractionAnimation || this.gameState !== 'PLAYING') return;
+        this.inputManager.keys = {};
+        this.inputManager.interactKeyHeldDuration = 0;
+        const chef = new Player(15, 3);
+        chef.texture = ASSETS.PLAYER.CHEF_DONE;
+        chef.toolTexture = null;
+        chef.facing = { x: -1, y: 0 };
+        chef.snap();
+        this.cutsceneChef = chef;
+        this.dialogueSystem.show(pages, () => {
+            this.cutsceneChef = null;
+            this.infractionAnimation = {
+                elapsed: 0,
+                startLength: this.stabilityMeterLength,
+                targetLength: this.stabilityMeterLength * (1 - penaltyFraction),
+                startBoilIntensity: Math.max(0, 1 - this.stability / this.maxStability)
+            };
+        });
+    }
+
+    updateInfractionAnimation(dt) {
+        const animation = this.infractionAnimation;
+        if (!animation) return;
+        animation.elapsed = Math.min(2250, animation.elapsed + dt);
+        if (animation.elapsed > 250) {
+            const progress = (animation.elapsed - 250) / 2000;
+            const eased = progress * progress * (3 - 2 * progress);
+            this.stabilityMeterLength = animation.startLength +
+                (animation.targetLength - animation.startLength) * eased;
+        }
+        if (animation.elapsed >= 2250) {
+            this.stabilityMeterLength = animation.targetLength;
+            this.infractionAnimation = null;
+        }
     }
 
     openTutorialMenu(playIntro = true) {
@@ -640,7 +753,6 @@ export class Game {
         console.log(`Starting Day ${this.dayNumber}...`);
 
         this.currentDayPerfect = true;
-        this.serviceTimer = 0;
         this.timeoutAlertShown = false;
         this.starSummaryDismissed = false;
 
@@ -672,25 +784,6 @@ export class Game {
         this.isPrepTime = false;
         this.prepTime = 0;
         this.maxPrepTime = 0;
-
-        // 4. Open Kitchen Shutter
-        const mainRoom = this.rooms['main'];
-        let kShutter = null;
-        // Scan for shutter
-        for (let y = 0; y < mainRoom.height; y++) {
-            for (let x = 0; x < mainRoom.width; x++) {
-                const cell = mainRoom.getCell(x, y);
-                if (cell.type.id === 'SHUTTER_DOOR') {
-                    kShutter = cell;
-                    break;
-                }
-            }
-            if (kShutter) break;
-        }
-
-        if (kShutter) {
-            kShutter.state.isOpen = true;
-        }
 
         this.playNextSong();
 
@@ -741,19 +834,6 @@ export class Game {
 
         const parentBox = Object.values(DEFINITIONS).find(def => def.produces === parentId && def.type === 'Box');
         return parentBox?.id || null;
-    }
-
-    getStarterSupplyOrders(burgerId, sideId) {
-        const ids = new Set(['bun_box']);
-        const burgerBox = this.findSupplyBoxForItem(burgerId);
-        const sideBox = this.findSupplyBoxForItem(sideId);
-
-        if (burgerBox) ids.add(burgerBox);
-        if (sideBox) {
-            ids.add(sideBox);
-        }
-
-        return [...ids].map(id => ({ id, qty: 1 }));
     }
 
     playNextSong() {
@@ -893,7 +973,7 @@ export class Game {
     }
 
     loop(timestamp) {
-        if (this.lastRunTimerTimestamp !== null && this.isDayActive &&
+        if (this.lastRunTimerTimestamp !== null && this.isDayActive && !this.dialogueSystem.isVisible && !this.infractionAnimation &&
             (this.gameState === 'PLAYING' || this.gameState === 'APPLIANCE_SWAP')) {
             this.runTimeMs += Math.max(0, timestamp - this.lastRunTimerTimestamp);
         }
@@ -903,22 +983,31 @@ export class Game {
         if (this.renderer) {
             if (this.gameState === 'TITLE') {
                 this.renderer.renderTitleScreen(this.titleSelection);
-            } else if (this.gameState === 'TUTORIAL_MENU') {
-                this.renderer.renderTutorialMenu(this.tutorialSelection, TUTORIAL_LESSONS);
             } else if (this.gameState === 'SETTINGS') {
                 this.renderer.renderSettingsMenu(this.settingsState, this.settings);
 
             } else {
                 // Standard Game Render (PLAYING, PAUSED, and all Overlay Menus)
-                if (this.gameState === 'PLAYING' || this.gameState === 'APPLIANCE_SWAP' || this.gameState === 'PAUSED') {
+                if (this.gameState === 'NEW_GAME_CUTSCENE') {
+                    const ticksToRun = this.clock.consumeTicks();
+                    for (let i = 0; i < ticksToRun && this.gameState === 'NEW_GAME_CUTSCENE'; i++) {
+                        this.updateNewGameCutscene(this.clock.tickMs);
+                    }
+                } else if (this.gameState === 'PLAYING' || this.gameState === 'APPLIANCE_SWAP' || this.gameState === 'PAUSED') {
                     if (this.gameState === 'PLAYING') {
-                        if (this.alertSystem && this.alertSystem.isVisible) {
+                        if (this.dialogueSystem.isVisible) {
+                            this.dialogueSystem.update(frameDt);
+                            this.clock.accumulatorMs = 0;
+                        } else if (this.infractionAnimation) {
+                            this.updateInfractionAnimation(frameDt);
+                            this.clock.accumulatorMs = 0;
+                        } else if (this.alertSystem && this.alertSystem.isVisible) {
                             // Paused for alert - still update alert animation
                             this.alertSystem.update(frameDt);
                             this.clock.accumulatorMs = 0;
                         } else {
                             const ticksToRun = this.clock.consumeTicks();
-                            for (let i = 0; i < ticksToRun; i++) {
+                            for (let i = 0; i < ticksToRun && !this.dialogueSystem.isVisible; i++) {
                                 this.simulateTick(this.clock.tickMs);
                             }
                         }
@@ -1174,7 +1263,10 @@ export class Game {
         this.level++;
         this.xpToNextLevel = 7;
         this.ticketSpeedBonus += SCORING_CONFIG.GAME_PACING.TICKET_SPEED_INCREMENT;
-        if (this.level > 6) return;
+        if (this.level > 6) {
+            this.playNextSong();
+            return;
+        }
 
         const availablePool = this.getAvailableToppingPool();
         this.audioSystem.setMuffled(true);

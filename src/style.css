@@ -520,6 +520,56 @@ canvas {
     image-rendering: pixelated;
 }
 
+.dialogue-container {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 3%;
+    height: 42%;
+    min-height: 260px;
+    max-height: 420px;
+    z-index: 1000;
+    box-sizing: border-box;
+    color: #fff;
+    font: 900 clamp(32px, 5vh, 50px) 'Inter', sans-serif;
+    text-shadow: 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000,
+        -3px 3px 0 #000, 0 3px 0 #000;
+}
+
+.dialogue-window {
+    position: absolute;
+    inset: 42px 38px 30px;
+    overflow: clip;
+    clip-path: inset(0);
+    isolation: isolate;
+    line-height: 1.35;
+}
+
+.dialogue-page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    transition: transform 180ms ease-in-out;
+}
+
+.dialogue-copy {
+    white-space: pre-wrap;
+}
+
+.dialogue-word {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.dialogue-page-incoming {
+    transform: translateY(100%);
+}
+
+.dialogue-page-outgoing {
+    transform: translateY(-100%);
+}
+
 /* Frame modifiers are no longer needed in CSS as we swap the source image in JS */
 
 /* Content Styling */

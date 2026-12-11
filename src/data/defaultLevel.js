@@ -1,75 +1,336 @@
-import { ASSETS } from '../constants.js';
-
 export const DEFAULT_LEVEL = {
     "width": 16,
     "height": 11,
     "cells": [
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_LEFT }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_TOP_RIGHT }, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null }
-        ],
-        [
-            { "typeId": "CHUTE", "state": {}, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_LEFT }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_CENTRE }, "object": null },
-            { "typeId": "SERVICE_WINDOW", "state": { "texture": ASSETS.TILES.SERVICE_WINDOW_BOTTOM_RIGHT }, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null }
-        ],
-        [
-            { "typeId": "CHUTE", "state": {}, "object": null },
             {
-                "typeId": "COUNTER",
+                "typeId": "CHUTE",
                 "state": {},
                 "object": null
             },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_LEFT }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
-            { "typeId": "SERVICE", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE }, "object": null },
             {
-                "typeId": "COUNTER",
-                "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_CENTRE },
-                "object": {
-                    "definitionId": "dish_rack"
-                }
+                "typeId": "WALL",
+                "state": {},
+                "object": null
             },
-            { "typeId": "COUNTER", "state": { "texture": ASSETS.TILES.SERVICE_COUNTER_RIGHT }, "object": null },
-            { "typeId": "GARBAGE", "state": {}, "object": null },
-            { "typeId": "WALL", "state": {}, "object": null }
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_left.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_top_right.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
         ],
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_left.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE_WINDOW",
+                "state": {
+                    "texture": "service_counter/service_window_bottom_right.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
+        ],
+        [
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_left_edge.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "SERVICE",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "texture": "service_counter/service_counter_centre.png"
+                },
+                "object": {
+                    "definitionId": "dish_rack",
+                    "state": {
+                        "contents": []
+                    }
+                }
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "texture": "service_counter/service_counter_right_edge.png"
+                },
+                "object": null
+            },
+            {
+                "typeId": "GARBAGE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
+        ],
+        [
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
             {
                 "typeId": "COUNTER",
                 "state": {
@@ -77,32 +338,85 @@ export const DEFAULT_LEVEL = {
                 },
                 "object": null
             },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
-            { "typeId": "FLOOR", "state": {}, "object": null },
             {
-                "typeId": "SHUTTER_DOOR",
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "OFFICE_DOOR_CLOSED",
                 "state": {
-                    "id": "kitchen_shutter",
-                    "targetRoom": "store_room",
-                    "targetDoorId": "store_exit",
-                    "isOpen": true
+                    "id": "kitchen_office_door"
                 },
                 "object": null
             }
         ],
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
             {
                 "typeId": "COUNTER",
                 "state": {
@@ -125,7 +439,8 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "isOn": false,
                     "cookingSpeed": 2000,
-                    "facing": 0
+                    "facing": 0,
+                    "cookingProgress": 0
                 },
                 "object": null
             },
@@ -134,7 +449,8 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "isOn": false,
                     "cookingSpeed": 2000,
-                    "facing": 0
+                    "facing": 0,
+                    "cookingProgress": 0
                 },
                 "object": null
             },
@@ -143,7 +459,8 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "isOn": false,
                     "cookingSpeed": 2000,
-                    "facing": 0
+                    "facing": 0,
+                    "cookingProgress": 0
                 },
                 "object": null
             },
@@ -152,7 +469,8 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "isOn": false,
                     "cookingSpeed": 2000,
-                    "facing": 0
+                    "facing": 0,
+                    "cookingProgress": 0
                 },
                 "object": null
             },
@@ -168,7 +486,8 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "status": "empty",
                     "cookingSpeed": 2000,
-                    "facing": 0
+                    "facing": 0,
+                    "timer": 0
                 },
                 "object": null
             },
@@ -177,6 +496,184 @@ export const DEFAULT_LEVEL = {
                 "state": {
                     "status": "empty",
                     "cookingSpeed": 2000,
+                    "facing": 0,
+                    "timer": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
+        ],
+        [
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
+        ],
+        [
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
                     "facing": 0
                 },
                 "object": null
@@ -194,6 +691,97 @@ export const DEFAULT_LEVEL = {
                 "object": null
             },
             {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
+        ],
+        [
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
+            },
+            {
                 "typeId": "FLOOR",
                 "state": {},
                 "object": null
@@ -205,62 +793,20 @@ export const DEFAULT_LEVEL = {
                 },
                 "object": null
             },
-            { "typeId": "WALL", "state": {}, "object": null }
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
         ],
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
+            {
+                "typeId": "CHUTE",
+                "state": {},
+                "object": null
+            },
             {
                 "typeId": "COUNTER",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
                 "state": {},
                 "object": null
             },
@@ -276,80 +822,50 @@ export const DEFAULT_LEVEL = {
             },
             {
                 "typeId": "COUNTER",
-                "state": {},
+                "state": {
+                    "facing": 0
+                },
                 "object": null
             },
-            { "typeId": "WALL", "state": {}, "object": null }
-        ],
-        [
-            { "typeId": "CHUTE", "state": {}, "object": null },
             {
                 "typeId": "COUNTER",
-                "state": {},
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
                 "object": {
-                    "definitionId": "wrapper_box"
+                    "definitionId": "keroscene",
+                    "state": {}
                 }
             },
             {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
                 "typeId": "COUNTER",
                 "state": {
                     "facing": 0
@@ -362,8 +878,17 @@ export const DEFAULT_LEVEL = {
                 "object": null
             },
             {
-                "typeId": "FLOOR",
-                "state": {},
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
+                "object": null
+            },
+            {
+                "typeId": "COUNTER",
+                "state": {
+                    "facing": 0
+                },
                 "object": null
             },
             {
@@ -371,16 +896,22 @@ export const DEFAULT_LEVEL = {
                 "state": {},
                 "object": null
             },
-            { "typeId": "WALL", "state": {}, "object": null }
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
         ],
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
             {
-                "typeId": "COUNTER",
+                "typeId": "CHUTE",
                 "state": {},
-                "object": {
-                    "definitionId": "bag_box"
-                }
+                "object": null
+            },
+            {
+                "typeId": "FLOOR",
+                "state": {},
+                "object": null
             },
             {
                 "typeId": "FLOOR",
@@ -449,178 +980,18 @@ export const DEFAULT_LEVEL = {
                 },
                 "object": null
             },
-            { "typeId": "WALL", "state": {}, "object": null }
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
         ],
         [
-            { "typeId": "CHUTE", "state": {}, "object": null },
             {
-                "typeId": "COUNTER",
-                "state": {},
-                "object": {
-                    "definitionId": "side_cup_box"
-                }
-            },
-            {
-                "typeId": "FLOOR",
+                "typeId": "CHUTE",
                 "state": {},
                 "object": null
             },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {},
-                "object": null
-            },
-            { "typeId": "WALL", "state": {}, "object": null }
-        ],
-        [
-            { "typeId": "CHUTE", "state": {}, "object": null },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "FLOOR",
-                "state": {},
-                "object": null
-            },
-            {
-                "typeId": "COUNTER",
-                "state": {
-                    "facing": 0
-                },
-                "object": null
-            },
-            { "typeId": "WALL", "state": {}, "object": null }
-        ],
-        [
-            { "typeId": "CHUTE", "state": {}, "object": null },
             {
                 "typeId": "COUNTER",
                 "state": {},
@@ -699,7 +1070,12 @@ export const DEFAULT_LEVEL = {
             {
                 "typeId": "COUNTER",
                 "state": {},
-                "object": null
+                "object": {
+                    "definitionId": "insert",
+                    "state": {
+                        "count": 9
+                    }
+                }
             },
             {
                 "typeId": "DISHWASHER",
@@ -713,30 +1089,14 @@ export const DEFAULT_LEVEL = {
                 "state": {},
                 "object": null
             },
-            { "typeId": "WALL", "state": {}, "object": null }
+            {
+                "typeId": "WALL",
+                "state": {},
+                "object": null
+            }
         ]
     ]
 };
-
-// Kitchen arrangement exported from the in-game layout editor.
-// Only fixtures belong in the starting layout; supplies and powerups are spawned by the game.
-const kitchenFixtureRows = {
-    2: { 1: 'FLOOR' },
-    4: { 4: 'COUNTER', 5: 'COUNTER', 6: 'COUNTER', 7: 'COUNTER', 9: 'COUNTER', 10: 'FLOOR', 11: 'FLOOR', 12: 'COUNTER', 13: 'COUNTER' },
-    6: { 4: 'GRILL', 5: 'GRILL', 6: 'GRILL', 7: 'GRILL', 8: 'COUNTER', 9: 'FRYER', 10: 'FRYER', 11: 'FLOOR', 12: 'COUNTER', 13: 'COUNTER' },
-    8: { 11: 'FLOOR', 12: 'COUNTER', 13: 'COUNTER' }
-};
-
-for (const [row, columns] of Object.entries(kitchenFixtureRows)) {
-    for (const [column, typeId] of Object.entries(columns)) {
-        const state = typeId === 'GRILL'
-            ? { isOn: false, cookingSpeed: 2000, facing: 0, cookingProgress: 0 }
-            : typeId === 'FRYER'
-                ? { status: 'empty', cookingSpeed: 2000, facing: 0, timer: 0 }
-                : typeId === 'COUNTER' ? { facing: 0 } : {};
-        DEFAULT_LEVEL.cells[row][column] = { typeId, state, object: null };
-    }
-}
 
 export const DEFAULT_STORE_ROOM = {
     "width": 5,
@@ -802,7 +1162,7 @@ export const DEFAULT_STORE_ROOM = {
         [
             { "typeId": "WALL", "state": {}, "object": null },
             { "typeId": "WALL", "state": {}, "object": null },
-            { "typeId": "SHUTTER_DOOR", "state": { "id": "store_exit", "targetRoom": "main", "targetDoorId": "kitchen_shutter", "isOpen": true }, "object": null },
+            { "typeId": "OFFICE_DOOR_CLOSED", "state": { "id": "store_exit" }, "object": null },
             { "typeId": "WALL", "state": {}, "object": null },
             { "typeId": "WALL", "state": {}, "object": null }
         ]

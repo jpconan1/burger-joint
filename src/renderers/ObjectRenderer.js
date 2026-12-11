@@ -2,9 +2,9 @@ import { ASSETS, TILE_SIZE, TILE_TYPES } from '../constants.js';
 import { DEFINITIONS } from '../data/definitions.js';
 import { SPRITE_DEFINITIONS } from '../data/sprite_definitions.js';
 
-export function drawPlayer(renderer, gameState) {
-    if (gameState.player) {
-        const player = gameState.player;
+export function drawPlayer(renderer, gameState, actor = gameState.player) {
+    if (actor) {
+        const player = actor;
         const vx = player.visualX;
         const vy = player.visualY;
         const bob = player.walkBob || 0;
@@ -145,6 +145,10 @@ export function drawBoardItem(renderer, boardObject, x, y, yOffset = 0) {
 
 export function drawObject(renderer, object, x, y, overrideTexture = null, yOffset = 0) {
     if (!object) return;
+
+    if (object.category === 'powerup') {
+        yOffset += Math.sin(Date.now() / 350) * 4;
+    }
 
     if (object.definitionId === 'board_rack_double') {
         drawBoardRack(renderer, object, x, y, yOffset);
@@ -484,7 +488,8 @@ export function drawStackedItem(renderer, item, x, y, scale = 1.0, yOffset = 0) 
             if (contents && contents.length > 0 && !isGrillBatch) {
                 if (def.id === 'plate' || def.id === 'dirty_plate') {
                     const burger = contents.find(c => (c.definition && (c.definition.category === 'burger' || c.definitionId.includes('burger'))) || c.category === 'burger');
-                    const side = contents.find(c => c.definition && c.definition.category === 'side_prep');
+                    const side = contents.find(c => c.definition && (c.definition.category === 'side_prep' || c.definition.category === 'side'));
+                    const loose = contents.filter(c => c !== burger && c !== side);
                     
                     let innerScale = 0.55;
                     let burgerX = - (TILE_SIZE * innerScale) + 4;
@@ -514,6 +519,14 @@ export function drawStackedItem(renderer, item, x, y, scale = 1.0, yOffset = 0) 
                         }
                     }
                     if (burger) drawBurgerPixels(renderer, burger, burgerX, contentY + 15, innerScale);
+                    loose.slice(0, 4).forEach((food, index) => {
+                        const image = assetLoader.get(food.getTexture?.() || food.texture);
+                        if (!image) return;
+                        const size = TILE_SIZE * 0.45;
+                        const xOffset = burger || side ? -TILE_SIZE * 0.37 : -size / 2;
+                        const yOffset = -TILE_SIZE * 0.18 + index * 4;
+                        ctx.drawImage(image, xOffset, yOffset, size, size);
+                    });
                 } else {
                     const firstContent = contents[0];
                     let cTex = firstContent.texture || (firstContent.definitionId && DEFINITIONS[firstContent.definitionId]?.texture) || (DEFINITIONS[firstContent]?.texture);

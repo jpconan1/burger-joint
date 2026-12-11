@@ -31,14 +31,14 @@ export class Player {
         // Juice
         this.tilt = 0;
         this.walkBob = 0;
+        this.moveSpeed = 15;
     }
 
     update(dt) {
         if (!dt) return;
 
         // Constant speed movement in tiles per second
-        const moveSpeed = 15; // tiles per second
-        const step = (moveSpeed * dt) / 1000;
+        const step = (this.moveSpeed * dt) / 1000;
 
         // Move visualX towards x
         if (Math.abs(this.x - this.visualX) > step) {
@@ -117,64 +117,31 @@ export class Player {
     // Q (or Space) KEY: Pick Up / Put Down / Combine
     // Space KEY: Pick Up / Put Down / Combine
     actionPickUp(grid, game) {
-        // Delegate to Interaction System
-        return InteractionSystem.handlePickUp(this, grid, game);
+        return this.performItemAction(grid, game, () => InteractionSystem.handlePickUp(this, grid, game));
     }
 
     // Enter KEY: Interact (Change State)
     actionInteract(grid, game) {
-        // Delegate to Interaction System
         console.log("Player interacting via System");
-        return InteractionSystem.handleInteract(this, grid, game);
+        return this.performItemAction(grid, game, () => InteractionSystem.handleInteract(this, grid, game));
     }
 
-
-    actionPickUpAppliance(grid, game) {
-        // Can only pick up if we are NOT holding an item (except maybe if we assimilate it?)
-        if (this.heldItem) {
-            console.log("Hands full! Cannot pick up appliance.");
-            return;
-        }
-
-        if (this.heldAppliance) {
-            console.log("Already holding an appliance.");
-            return;
-        }
-
+    performItemAction(grid, game, action) {
         const targetX = this.x + this.facing.x;
         const targetY = this.y + this.facing.y;
-        const cell = grid.getCell(targetX, targetY);
-
-        if (!cell) return;
-
-        // 1. Check for Appliance Tile
-        const isAppliance = cell.type.id !== 'FLOOR' && cell.type.id !== 'WALL' && !cell.type.isDoor && !cell.type.isExit;
-
-        if (isAppliance) {
-            const tileTypeId = cell.type.id;
-            const savedState = cell.state ? JSON.parse(JSON.stringify(cell.state)) : null;
-
-            this.heldAppliance = {
-                id: tileTypeId,
-                tileType: tileTypeId,
-                savedState: savedState,
-                attachedObject: cell.object
-            };
-
-            grid.setTileType(targetX, targetY, TILE_TYPES.FLOOR);
-            if (cell.object) cell.object = null;
-
-            game.updateCapabilities();
-            console.log("Picked up appliance: " + tileTypeId);
-            game.addFloatingText("Picked Up!", this.x, this.y, '#ffffff');
-            return;
+        const isSpecialCounter = game.currentRoomId === 'main' && targetX === 14 && targetY === 4;
+        const target = isSpecialCounter ? grid.getCell(targetX, targetY) : null;
+        const cell = target?.type.id === 'COUNTER' ? target : null;
+        const heldBefore = this.heldItem;
+        const before = cell?.object ? JSON.stringify(cell.object.serialize()) : null;
+        const result = action();
+        if (heldBefore && cell?.object) {
+            const after = JSON.stringify(cell.object.serialize());
+            if (before !== after) game.startChefCounterInfraction(cell.object);
         }
-
-        // 2. Object on a counter with no tile appliance underneath
-        if (cell.object) {
-            game.addFloatingText("Remove item first!", targetX, targetY, '#ff0000');
-        }
+        return result;
     }
+
 
     // New: Action to Place Appliance
     actionPlaceAppliance(grid) {

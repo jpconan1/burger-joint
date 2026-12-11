@@ -1,4 +1,3 @@
-import { SCORING_CONFIG } from '../data/scoringConfig.js';
 import { CAPABILITY, DEFINITIONS } from '../data/definitions.js';
 import SCORE_CONFIG from '../data/scoreConfig.json' with { type: 'json' };
 import { Random } from '../utils/Random.js';
@@ -56,30 +55,24 @@ export class OrderSystem {
 
         switch (step) {
             case 1:
-            case 2:
-                // Order 1 & 2: Dine-in, 1 plain burger
+                // First order: plain dine-in burger with its starting supplies.
                 group = new OrderGroup('plate');
                 group.addBurger({ base: 'Burger', bun: 'plain_bun', modifications: ['beef_patty'] });
+                ticket.chuteDrop = ['patty_box', 'bun_box'];
                 break;
-            case 3:
-                // Order 3: Take-out, 1 plain burger (+ bag & wrapper box drop)
-                group = new OrderGroup('bag');
-                group.addBurger({ base: 'Burger', bun: 'plain_bun', modifications: ['beef_patty'] });
-                ticket.chuteDrop = ['bag_box', 'wrapper_box'];
-                break;
-            case 4:
-                // Order 4: Dine-in, 1 burger + 1 fries (+ fry box drop)
+            case 2:
+                // Second order: dine-in burger and fries.
                 group = new OrderGroup('plate');
                 group.addBurger({ base: 'Burger', bun: 'plain_bun', modifications: ['beef_patty'] });
                 group.addItem('fries');
                 ticket.chuteDrop = ['fry_box'];
                 break;
-            case 5:
-                // Order 5: Take-out, 1 burger + 1 fries (+ side cup box drop)
+            case 3:
+                // Third order: takeout burger and fries with packing supplies.
                 group = new OrderGroup('bag');
                 group.addBurger({ base: 'Burger', bun: 'plain_bun', modifications: ['beef_patty'] });
                 group.addItem('fries');
-                ticket.chuteDrop = ['side_cup_box'];
+                ticket.chuteDrop = ['bag_box', 'wrapper_box', 'side_cup_box'];
                 break;
             default:
                 return null;
@@ -87,7 +80,6 @@ export class OrderSystem {
 
         group.payout = this.calculateGroupPayout(group);
         ticket.addGroup(group);
-        ticket.calculateParTime();
         return ticket;
     }
 
@@ -298,55 +290,7 @@ export class Ticket {
     constructor(id) {
         this.id = id;
         this.groups = []; // Formerly bags
-        this.parTime = 0;
-        this.elapsedTime = 0;
         this.chuteDrop = []; // Optional list of item IDs to drop when ticket prints
-    }
-
-    calculateParTime() {
-        let totalTime = 0;
-        const TIMES = SCORING_CONFIG.PAR_TIMES;
-
-        this.groups.forEach(group => {
-            // Burgers
-            group.burgers.forEach(burger => {
-                totalTime += TIMES.burger;
-                if (burger.modifications) {
-                    burger.modifications.forEach(mod => {
-                        let def = DEFINITIONS[mod];
-                        // Fallback: If item is raw produce (e.g. 'tomato'), check its slice/process result
-                        if (def && !def.orderConfig && !def.isSlice) {
-                            if (def.slicing && def.slicing.result) def = DEFINITIONS[def.slicing.result];
-                            else if (def.process && def.process.result) def = DEFINITIONS[def.process.result];
-                        }
-
-                        if (def) {
-                            if (def.isSlice || (def.orderConfig && def.orderConfig.capability === CAPABILITY.CUT_TOPPINGS)) {
-                                totalTime += TIMES.sliced_topping;
-                            } else if (def.orderConfig && def.orderConfig.capability === CAPABILITY.ADD_COLD_SAUCE) {
-                                totalTime += TIMES.sauce;
-                            }
-                        }
-                    });
-                }
-            });
-            // Generic Items (Fries, Soda, etc.)
-            group.items.forEach(itemId => {
-                const def = DEFINITIONS[itemId];
-                if (def && def.orderConfig) {
-                    if (def.orderConfig.type === 'side') {
-                        totalTime += TIMES.side;
-                    } else if (def.orderConfig.type === 'drink') {
-                        totalTime += TIMES.drink;
-                    } else {
-                        totalTime += 20;
-                    }
-                }
-            });
-        });
-
-        this.parTime = totalTime;
-        // console.log(`Ticket #${this.id} Par Time: ${this.parTime}s`);
     }
 
     addGroup(group) {
@@ -386,8 +330,6 @@ export class Ticket {
                 lines.push(`${prefix}${displayName}`);
             });
         });
-
-        lines.push(`-- Time: +${this.parTime}s --`);
 
         return {
             id: this.id,

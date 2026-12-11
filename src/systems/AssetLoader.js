@@ -4,7 +4,6 @@ import { assetUrl } from '../utils/assets.js';
 const ASSET_ALIASES = {
     'counter-tile.png': 'floor-tile.png',
     'service_counter.png': 'service_counter/service_counter_centre.png',
-    'shutter_tile-closed.png': 'shutter_tile-open.png',
     'drink_cup.png': 'side_cup.png',
     'empty-box.png': 'box-open.png',
     'whole_wheat_bun_bottom.png': 'whole_wheat_bun.png',
@@ -13,6 +12,8 @@ const ASSET_ALIASES = {
     'bun-old.png': 'bun.png',
     'burger-old.png': 'burger.png',
     'fries-old.png': 'fries.png',
+    'wrapped-burger.png': 'burger-wrapped.png',
+    'cupped-fries.png': 'fries.png',
     'patty-old.png': 'patty-raw.png',
     'soda-old.png': 'soda.png',
     'tomato-old.png': 'tomato.png',

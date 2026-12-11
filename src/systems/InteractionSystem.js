@@ -36,9 +36,9 @@ export class InteractionSystem {
 
         // 1.5. Generic Container Deal (Box/Insert/Bag -> Counter/Item)
         // Check for Suck Up (Interact Key) - Bag Only
-        if (handle_container_collect(player, cell)) return true;
+        if (handle_container_collect(player, cell, game)) return true;
 
-        if (handle_container_deal(player, cell)) return true;
+        if (handle_container_deal(player, cell, game)) return true;
 
         // 2. Item Specific (Target Object)
         if (cell.object) {
@@ -86,13 +86,13 @@ export class InteractionSystem {
         }
 
         // 2.5. Special: Pick Up into Held Stacked Container (Insert/Plate)
-        if (handle_stacked_container_pickup(player, cell)) return true;
+        if (handle_stacked_container_pickup(player, cell, game)) return true;
 
         // 3. Standard Put Down / Pick Up Logic (Default)
         if (this._standardTransfer(player, cell, grid, game)) return true;
 
         // 4. Fallback: Smart Interaction -> If holding a container and couldn't place it, try dealing from it
-        if (handle_container_deal(player, cell)) return true;
+        if (handle_container_deal(player, cell, game)) return true;
 
         return false;
     }
@@ -170,6 +170,10 @@ export class InteractionSystem {
                 if (cell.type.id === 'GRILL' && !this._canPlaceOnGrill(player.heldItem)) {
                     return false;
                 }
+                if (game.dayNumber === 1 && player.heldItem.definitionId === 'side_cup_box' &&
+                    game.tutorialFlags.sideCupBoxPickedUp) {
+                    game.tutorialFlags.sideCupBoxSetDown = true;
+                }
                 cell.object = player.heldItem;
                 player.heldItem = null;
                 return true;
@@ -179,7 +183,7 @@ export class InteractionSystem {
             if (player.heldItem.definition?.category === 'sauce_bottle' && cell.object) {
                 const sauceId = player.heldItem.definition.produces;
                 if (sauceId) {
-                    const result = _tryCombine(cell.object, new ItemInstance(sauceId));
+                    const result = _tryCombine(cell.object, new ItemInstance(sauceId), game);
                     if (result) {
                         cell.object = result;
                         return true;
@@ -189,7 +193,7 @@ export class InteractionSystem {
 
             // Combine with item on table
             if (cell.object) {
-                const result = _tryCombine(player.heldItem, cell.object);
+                const result = _tryCombine(player.heldItem, cell.object, game);
                 if (result) {
                     cell.object = result;
                     player.heldItem = null;

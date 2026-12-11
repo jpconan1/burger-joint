@@ -121,6 +121,14 @@ const _transferBoardToStackedContainer = (player, cell) => {
 };
 
 // --- GRILL ---
+const recordTutorialPatty = (game, item) => {
+    if (game?.dayNumber !== 1 || item.definitionId !== 'beef_patty') return;
+    const flags = game.tutorialFlags;
+    if (!flags) return;
+    flags.grilledPatties ??= new Set();
+    flags.grilledPatties.add(item);
+};
+
 export const grill_interact = (player, cell, grid, game) => {
     if (tryDumpMushroomsFromInsertToGrill(player, cell, game)) return true;
     if (tryCollectMushroomsFromGrillToInsert(player, cell)) return true;
@@ -153,6 +161,7 @@ export const grill_pickup = (player, cell, grid, game) => {
                 const tempItem = new ItemInstance(producesId);
                 if (canPlaceOnGrill(tempItem)) {
                     cell.object = tempItem;
+                    recordTutorialPatty(game, tempItem);
                     return true;
                 }
             }
@@ -171,6 +180,7 @@ export const grill_pickup = (player, cell, grid, game) => {
 
         if (canPlaceOnGrill(player.heldItem)) {
             cell.object = player.heldItem;
+            recordTutorialPatty(game, cell.object);
             player.heldItem = null;
             return true;
         }

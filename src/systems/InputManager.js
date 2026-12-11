@@ -9,8 +9,6 @@ export class InputManager {
         this.game = game;
         this.keys = {};
         this.blockedDirectionKeys = new Set();
-        this.pickupKeyHeldDuration = 0;
-        this.pickupActionTriggered = false;
         this.interactKeyHeldDuration = 0;
         this.swappingActionTriggered = false;
 
@@ -27,21 +25,7 @@ export class InputManager {
     update(dt) {
         const g = this.game;
 
-        const pickUpKey = g.settings.getBinding(ACTIONS.PICK_UP);
         const interactKey = g.settings.getBinding(ACTIONS.INTERACT);
-
-        const isPickupHeld = this.keys[pickUpKey] || this.keys['Space'];
-
-        if (isPickupHeld) {
-            this.pickupKeyHeldDuration = (this.pickupKeyHeldDuration || 0) + dt;
-            if (this.pickupKeyHeldDuration >= 500 && !this.pickupActionTriggered) {
-                g.player.actionPickUpAppliance(g.grid, g);
-                this.pickupActionTriggered = true;
-            }
-        } else {
-            this.pickupKeyHeldDuration = 0;
-            this.pickupActionTriggered = false;
-        }
 
         const isInteractHeld = this.keys[interactKey];
         if (isInteractHeld) {
@@ -64,12 +48,14 @@ export class InputManager {
 
     handleInput(event) {
         const g = this.game;
+        if (g.gameState === 'NEW_GAME_CUTSCENE') return;
+        if (g.dialogueSystem?.isVisible) return g.dialogueSystem.handleInput(event);
+        if (g.infractionAnimation) return;
         this.keys[event.code] = true;
 
         // Bomb Cheat (Cmd+B)
         if (event.code === 'KeyB' && (event.metaKey || event.ctrlKey)) {
             g.powerupSystem.spawnPowerup({ id: 'bomb' });
-            g.powerupSystem.bombSpawned = true;
             event.preventDefault();
             return;
         }
@@ -92,7 +78,6 @@ export class InputManager {
 
         switch (g.gameState) {
             case 'TITLE':
-            case 'TUTORIAL_MENU':
             case 'SETTINGS':
                 return this.handleMenuInput(event);
             case 'APPLIANCE_SWAP':
@@ -128,7 +113,6 @@ export class InputManager {
                     items.forEach(id => grp.addItem(id));
                     grp.payout = g.orderSystem.calculateGroupPayout(grp);
                     t.addGroup(grp);
-                    t.calculateParTime();
                     return t;
                 };
 
@@ -189,33 +173,16 @@ export class InputManager {
         const isSelect = action === ACTIONS.INTERACT || event.code === 'Enter' || event.code === 'Space';
 
         if (g.gameState === 'TITLE') {
-            const total = 3;
+            const total = 2;
             if (action === ACTIONS.MOVE_UP) g.titleSelection = (g.titleSelection - 1 + total) % total;
             else if (action === ACTIONS.MOVE_DOWN) g.titleSelection = (g.titleSelection + 1) % total;
             else if (isSelect) {
                 if (g.titleSelection === 0) {
-                    g.startNewGame();
-                    g.startDay();
-                    g.gameState = 'PLAYING';
-                } else if (g.titleSelection === 1) {
-                    g.openTutorialMenu();
+                    g.startNewGameCutscene();
                 } else {
                     g.gameState = 'SETTINGS';
                     g.settingsState = { selectedIndex: 0, rebindingAction: null };
                 }
-            }
-            return;
-        }
-
-        if (g.gameState === 'TUTORIAL_MENU') {
-            const total = g.getTutorialLessonCount?.() || 0;
-            if (total <= 0) return;
-            if (action === ACTIONS.MOVE_UP) g.tutorialSelection = (g.tutorialSelection - 1 + total) % total;
-            else if (action === ACTIONS.MOVE_DOWN) g.tutorialSelection = (g.tutorialSelection + 1) % total;
-            else if (isSelect) g.startTutorialLesson(g.tutorialSelection);
-            else if (event.code === 'Escape') {
-                g.gameState = 'TITLE';
-                g.audioSystem.playMusic(null, ASSETS.AUDIO.TITLE_THEME);
             }
             return;
         }
@@ -304,7 +271,7 @@ export class InputManager {
             return;
         }
 
-        if (action === ACTIONS.PICK_UP && !event.repeat && !this.pickupActionTriggered) {
+        if (action === ACTIONS.PICK_UP && !event.repeat) {
             if (g.isViewingOrders) {
                 g.ticketQueue = [];
                 g.activeTickets = [];
@@ -354,7 +321,8 @@ export class InputManager {
 
     handleMouseDown(event) {
         const g = this.game;
-        if (g.alertSystem?.isVisible) return;
+        if (g.gameState === 'NEW_GAME_CUTSCENE') return;
+        if (g.alertSystem?.isVisible || g.dialogueSystem?.isVisible || g.infractionAnimation) return;
         if (!g.renderer?.canvas) return;
 
         const rect = g.renderer.canvas.getBoundingClientRect();
@@ -385,25 +353,15 @@ export class InputManager {
             if (mouseX > centerX - 180 && mouseX < centerX + 180) {
                 const index = Math.round((mouseY - startY) / spacing);
                 const y = startY + index * spacing;
-                if (index >= 0 && index < 3 && mouseY > y - 30 && mouseY < y + 30) {
+                if (index >= 0 && index < 2 && mouseY > y - 30 && mouseY < y + 30) {
                     g.titleSelection = index;
                     if (index === 0) {
-                        g.startNewGame();
-                        g.startDay();
-                        g.gameState = 'PLAYING';
-                    } else if (index === 1) {
-                        g.openTutorialMenu();
+                        g.startNewGameCutscene();
                     } else {
                         g.gameState = 'SETTINGS';
                         g.settingsState = { selectedIndex: 0, rebindingAction: null };
                     }
                 }
-            }
-        } else if (g.gameState === 'TUTORIAL_MENU') {
-            const idx = this.getTutorialIndexAt(mouseX, mouseY);
-            if (idx !== -1) {
-                g.tutorialSelection = idx;
-                g.startTutorialLesson(idx);
             }
         } else if (g.gameState === 'SETTINGS') {
             const idx = this.getSettingsIndexAt(mouseX, mouseY);
@@ -443,37 +401,16 @@ export class InputManager {
             if (mouseX > centerX - 180 && mouseX < centerX + 180) {
                 const index = Math.round((mouseY - startY) / spacing);
                 const y = startY + index * spacing;
-                if (index >= 0 && index < 3 && mouseY > y - 30 && mouseY < y + 30) {
+                if (index >= 0 && index < 2 && mouseY > y - 30 && mouseY < y + 30) {
                     g.titleSelection = index;
                 }
             }
-        } else if (g.gameState === 'TUTORIAL_MENU') {
-            const idx = this.getTutorialIndexAt(mouseX, mouseY);
-            if (idx !== -1) g.tutorialSelection = idx;
         } else if (g.gameState === 'SETTINGS') {
             const idx = this.getSettingsIndexAt(mouseX, mouseY);
             if (idx !== -1 && !g.settingsState.rebindingAction) {
                 g.settingsState.selectedIndex = idx;
             }
         }
-    }
-
-    getTutorialIndexAt(mouseX, mouseY) {
-        const g = this.game;
-        if (!g.renderer?.canvas) return -1;
-        const centerX = g.renderer.canvas.width / 2;
-        const startY = g.renderer.canvas.height / 2 - 35;
-        const spacing = 58;
-        const total = g.getTutorialLessonCount?.() || 0;
-
-        if (mouseX < centerX - 180 || mouseX > centerX + 180) return -1;
-
-        const index = Math.round((mouseY - startY) / spacing);
-        const y = startY + index * spacing;
-        if (index >= 0 && index < total && mouseY > y - 28 && mouseY < y + 28) {
-            return index;
-        }
-        return -1;
     }
 
     getSettingsIndexAt(mouseX, mouseY) {

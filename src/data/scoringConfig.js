@@ -1,26 +1,5 @@
 export const SCORING_CONFIG = {
-    // Time added to the "Par Time" for each component (in seconds)
     DAILY_RENT: 100,
-    PAR_TIMES: {
-        burger: 40,
-        sliced_topping: 7,
-        sauce: 6,
-        side: 15,
-        drink: 7
-    },
-
-    // Thresholds (Seconds faster than Par)
-    THRESHOLDS: {
-        BONUS: 20 // Beat par by 20s or more
-    },
-
-    // Financial Consequence
-    REWARDS: {
-        BONUS: 20,       // Bonus Payout
-        PAR: 5,          // Thin Margin
-        SLOW: 0         // Loss
-    },
-
     // Shop Prices
     PRICES: {
         // Supplies

@@ -26,18 +26,14 @@ export const ASSETS = {
 
         COLA_SIGN: 'cola-sign.png',
         HETAP_SIGN: 'hetap-sign.png',
-        SHUTTER_TILE_OPEN: 'shutter_tile-open.png',
-        SHUTTER_TILE_CLOSED: 'shutter_tile-closed.png',
-        SHUTTER_TILE_OPEN: 'shutter_tile-open.png',
-        SHUTTER_TILE_CLOSED: 'shutter_tile-closed.png',
         GARBAGE: 'garbage-tile.png',
         GARBAGE_FRONT: 'garbage-tile-front.png',
-        OFFICE_DOOR: 'office_door.png',
+        OFFICE_DOOR: 'office-door.png',
         COMPUTER: 'computer.png',
         EXIT_DOOR: 'exit_door.png',
         RENO: 'reno.png',
-        OFFICE_DOOR_OPEN: 'office_door-open.png',
-        OFFICE_DOOR_CLOSED: 'office_door-closed.png',
+        OFFICE_DOOR_OPEN: 'office-door.png',
+        OFFICE_DOOR_CLOSED: 'office-door.png',
         LOCKED: 'locked.png',
         DELIVERY_TILE: 'delivery-tile.png',
         MENU: 'menu.png',
@@ -173,6 +169,7 @@ export const ASSETS = {
     PLAYER: {
         NEUTRAL: 'player-neutral.png',
         HAPPY: 'player-neutral.png',
+        CHEF_DONE: 'chef-done.png',
     },
     TOOLS: {
 
@@ -321,13 +318,6 @@ export const TILE_TYPES = {
         holdsItems: false,
         soda_fountain: true, // Marker for logic
         grantedCapabilities: [CAPABILITY.SERVE_DRINKS],
-    },
-    SHUTTER_DOOR: {
-        id: 'SHUTTER_DOOR',
-        texture: ASSETS.TILES.SHUTTER_TILE_OPEN,
-        walkable: true,
-        holdsItems: false,
-        isDoor: true,
     },
     GARBAGE: {
         id: 'GARBAGE',

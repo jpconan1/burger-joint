@@ -13,6 +13,12 @@ export function drawStabilityMeter(renderer, gameState) {
     // Intensity: 0 (Static) when full, 1 (Fast Boil) when empty.
     let intensity = 1.0 - stabilityPct;
     if (stabilityPct >= 0.99) intensity = 0; // Force static if full
+    if (gameState.infractionAnimation) {
+        const animation = gameState.infractionAnimation;
+        const boilProgress = Math.min(1, animation.elapsed / 250);
+        intensity = animation.startBoilIntensity +
+            (1 - animation.startBoilIntensity) * boilProgress;
+    }
 
     // Calculate generic boiling frame
     // Fix: Use 'vertical' orientation because the sheet is stacked (1x3).
@@ -23,8 +29,9 @@ export function drawStabilityMeter(renderer, gameState) {
     });
 
     // Dimensions
-    const frameWidth = frameData.width * renderer.zoomLevel;
+    const fullFrameWidth = frameData.width * renderer.zoomLevel;
     const frameHeight = frameData.height * renderer.zoomLevel;
+    const frameWidth = fullFrameWidth * gameState.stabilityMeterLength;
 
     // Meter is rotated -90 degrees, so:
     // Screen width = asset height
@@ -39,7 +46,7 @@ export function drawStabilityMeter(renderer, gameState) {
     // Padding from grid edge
     const paddingFromGrid = 48 * renderer.zoomLevel;
     const x = renderer.offsetX + gridPixelWidth + paddingFromGrid;
-    const y = renderer.offsetY + (gridPixelHeight / 2) - (meterScreenHeight / 2); // Center vertically on grid
+    const y = renderer.offsetY + (gridPixelHeight / 2) - (fullFrameWidth / 2);
 
     // Draw
     renderer.ctx.save();
@@ -72,12 +79,20 @@ export function drawStabilityMeter(renderer, gameState) {
     // Fills from "left" in native space which is "bottom" in rotated space.
     renderer.ctx.fillRect(drawX + paddingX, drawY + paddingY, barMaxWidth * stabilityPct, barMaxHeight);
 
-    // 2. Draw Boiling Sprite Frame (Foreground / Border)
-    renderer.ctx.drawImage(
-        img,
-        frameData.sx, frameData.sy, frameData.width, frameData.height,
-        drawX, drawY, frameWidth, frameHeight
-    );
+    // Keep the rounded ends intact while compressing the middle of the frame.
+    const sourceCapWidth = 20;
+    const capWidth = Math.min(sourceCapWidth * renderer.zoomLevel, frameWidth / 2);
+    renderer.ctx.drawImage(img, frameData.sx, frameData.sy,
+        sourceCapWidth, frameData.height,
+        drawX, drawY, capWidth, frameHeight);
+    if (frameWidth > capWidth * 2) {
+        renderer.ctx.drawImage(img, frameData.sx + sourceCapWidth, frameData.sy,
+            frameData.width - sourceCapWidth * 2, frameData.height,
+            drawX + capWidth, drawY, frameWidth - capWidth * 2, frameHeight);
+    }
+    renderer.ctx.drawImage(img, frameData.sx + frameData.width - sourceCapWidth, frameData.sy,
+        sourceCapWidth, frameData.height,
+        drawX + frameWidth - capWidth, drawY, capWidth, frameHeight);
 
     renderer.ctx.restore();
 }

@@ -127,11 +127,13 @@ export class ServiceCycle {
 
             if (g.ticketSpawnTimer >= freq) {
                 g.ticketSpawnTimer = 0;
-                const newTicket = g.orderSystem.createTicketFromCustomers(
-                    [g.orderSystem.generateCustomerProfile(g.menuSystem.getMenu())],
-                    g.ticketsGeneratedToday + 1
-                );
-                newTicket.calculateParTime();
+                const ticketNumber = g.ticketsGeneratedToday + 1;
+                const newTicket = g.dayNumber === 1 && ticketNumber <= 3
+                    ? g.orderSystem.generateTutorialTicket(ticketNumber)
+                    : g.orderSystem.createTicketFromCustomers(
+                        [g.orderSystem.generateCustomerProfile(g.menuSystem.getMenu())],
+                        ticketNumber
+                    );
                 g.ticketsGeneratedToday++;
                 g.ticketQueue.push(newTicket);
                 console.log("New Ticket Generated via Continuous Spawner");
@@ -177,14 +179,11 @@ export class ServiceCycle {
             g.printingTimer += dt;
             if (g.printingTimer >= 2250) {
                 g.activeTickets.push(g.incomingTicket);
-                g.serviceTimer += g.incomingTicket.parTime;
                 g.orders = g.activeTickets.map(t => t.toDisplayFormat());
                 console.log("Ticket arrived on wheel!");
                 g.incomingTicket = null;
             }
         }
-
-        g.activeTickets.forEach(t => t.elapsedTime += dt / 1000);
 
         // Stability drain
         if (g.isTutorialMode) {
@@ -213,6 +212,7 @@ export class ServiceCycle {
         } else {
             g.stability = Math.min(g.stability + (10 * (dt / 1000)), 100);
         }
+        g.powerupSystem.removeUnusedBomb();
     }
 
     updateAppliances(dt) {
@@ -280,6 +280,9 @@ export class ServiceCycle {
                             if (cell.state.timer >= max) {
                                 cell.state.status = 'done';
                                 cell.state.timer = 0;
+                                if (g.dayNumber === 1 && cell.object?.definitionId === 'raw_fries') {
+                                    g.tutorialFlags.friesFinished = true;
+                                }
                             }
                         }
                         const item = cell.object;
@@ -362,6 +365,10 @@ export class ServiceCycle {
 
                             if (matchedTicketIndex !== -1) {
                                 const ticket = g.activeTickets[matchedTicketIndex];
+                                if (g.dayNumber === 1 && cell.object.definitionId === 'plate' &&
+                                    cell.object.state?.contents?.some(item => item.definitionId.includes('burger'))) {
+                                    g.tutorialFlags.burgerSold = true;
+                                }
                                 g.dailyBagsSold++;
                                 if (g.timeFreezeManual) {
                                     cell.object.state.isMatched = true;
@@ -392,32 +399,20 @@ export class ServiceCycle {
             return;
         }
 
+        if (g.dayNumber === 1 && ticket.id === 2) {
+            g.tutorialFlags.secondTicketSold = true;
+        }
+        if (g.dayNumber === 1 && ticket.id === 3) {
+            g.tutorialFlags.thirdTicketSold = true;
+        }
+
         const isDineIn = ticket.groups.some(grp => grp.containerType === 'plate');
         if (isDineIn) {
             g.pendingDirtyPlates.push({ timer: 3000, x: 12, y: 2 });
         }
 
-        const par = ticket.parTime;
-        const elapsed = ticket.elapsedTime;
-        const diff = par - elapsed;
-        let bonus = 0, message = "", color = "#fff";
-
-        if (diff >= SCORING_CONFIG.THRESHOLDS.BONUS) {
-            bonus = SCORING_CONFIG.REWARDS.BONUS;
-            message = "GREAT SPEED! BONUS!";
-            color = "#00ff00";
-        } else if (diff >= 0) {
-            bonus = SCORING_CONFIG.REWARDS.PAR;
-            message = "ON TIME";
-            color = "#ffff00";
-        } else {
-            bonus = SCORING_CONFIG.REWARDS.SLOW;
-            message = "SERVED";
-            color = "#ffffff";
-        }
-
-        g.addFloatingText(message, x, y, color);
         g.stability = 100;
+        g.powerupSystem.removeUnusedBomb();
         g.addFloatingText(`STABILITY FULL!`, x, y - 1, '#00ffff');
 
         const ticketScore = g.orderSystem.calculateTicketScore(ticket);

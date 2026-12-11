@@ -12,7 +12,7 @@ export class PowerupSystem {
             { id: 'freeze_clock', interval: 150000, timer: 0 }
         ];
         this.AUTO_RESUME_DURATION = 45000; // 45 seconds
-        this.BOMB_STABILITY_THRESHOLD = 0.25;
+        this.BOMB_STABILITY_THRESHOLD = 0.33;
         this.resetRunState();
     }
 
@@ -26,7 +26,7 @@ export class PowerupSystem {
         this.freezeClockItem = null; // reference to the active freeze_clock item
         this.autoResumeTimer = 0; // counts up while time is frozen
 
-        this.bombSpawned = false;
+        this.bombUsed = false;
         this.wasStabilityRed = false;
     }
 
@@ -58,13 +58,28 @@ export class PowerupSystem {
             });
         }
 
-        // Bomb spawns once per run, on the first transition into the red zone.
+        // An unused bomb may return on a later transition into the red zone.
         const stabilityPct = Math.max(0, this.game.stability / this.game.maxStability);
         const isStabilityRed = stabilityPct <= this.BOMB_STABILITY_THRESHOLD;
-        if (!this.game.isTutorialMode && !this.bombSpawned && !this.wasStabilityRed && isStabilityRed) {
-            this.bombSpawned = this.spawnPowerup({ id: 'bomb' });
+        if (this.game.stability >= this.game.maxStability) {
+            this.removeUnusedBomb();
+        }
+        if (!this.game.isTutorialMode && !this.bombUsed && !this.wasStabilityRed && isStabilityRed && !this.isPowerupPresent('bomb')) {
+            this.spawnPowerup({ id: 'bomb' });
         }
         this.wasStabilityRed = isStabilityRed;
+    }
+
+    removeUnusedBomb() {
+        if (this.bombUsed || this.game.stability < this.game.maxStability) return;
+        const grid = this.game.grid;
+        if (!grid) return;
+        for (let y = 0; y < grid.height; y++) {
+            for (let x = 0; x < grid.width; x++) {
+                const cell = grid.getCell(x, y);
+                if (cell?.object?.definitionId === 'bomb') cell.object = null;
+            }
+        }
     }
 
     isPowerupPresent(id) {
@@ -164,6 +179,7 @@ export class PowerupSystem {
         } else if (id === 'magic_bag') {
             return this._activateMagicBag(item);
         } else if (id === 'bomb') {
+            this.bombUsed = true;
             this._activateBomb();
             return true;
         }

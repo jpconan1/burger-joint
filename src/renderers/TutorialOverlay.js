@@ -10,8 +10,27 @@ export class TutorialOverlay {
         this.lastRoomId = null;
     }
 
+    reset() {
+        this.activeBubbles.clear();
+        this.completedSteps.clear();
+        this.lastRoomId = null;
+        this.lastFrameTime = Date.now();
+    }
+
+    getTargetScreenPosition(renderer, tileX, tileY) {
+        const tileSizeOnScreen = TILE_SIZE * renderer.zoomLevel;
+        return {
+            x: renderer.offsetX + (tileX + 0.5) * tileSizeOnScreen - 64,
+            y: renderer.offsetY + tileY * tileSizeOnScreen
+        };
+    }
+
     render(renderer, gameState) {
         if (!gameState.grid) return;
+        if (gameState.dayNumber !== 1) {
+            this.activeBubbles.clear();
+            return;
+        }
 
 
         const now = Date.now();
@@ -47,7 +66,8 @@ export class TutorialOverlay {
             }
 
             // Find Targets
-            const targets = this.findTargetsByType(renderer, gameState, step.targetType);
+            const targetType = typeof step.targetType === 'function' ? step.targetType(gameState) : step.targetType;
+            const targets = this.findTargetsByType(renderer, gameState, targetType);
 
             for (const target of targets) {
                 // Check Condition
@@ -72,7 +92,7 @@ export class TutorialOverlay {
                     // Handle Dynamic Text
                     let rawText = step.text;
                     if (typeof rawText === 'function') {
-                        rawText = rawText(gameState);
+                        rawText = rawText(gameState, target.entity);
                     }
 
                     // Format text
@@ -83,7 +103,7 @@ export class TutorialOverlay {
                         targetY: target.y,
                         text: formattedText
                     });
-                    break; // Only show one bubble per step type
+                    break; // One bubble per step
                 }
             }
         }
@@ -97,8 +117,9 @@ export class TutorialOverlay {
                 // Initialize physics state
                 // Start slightly off or exactly at target? 
                 // Let's start AT target for pop-in effect.
-                const screenX = (data.targetX * TILE_SIZE) + renderer.offsetX - 32;
-                const screenY = (data.targetY * TILE_SIZE) + renderer.offsetY - 128 + 10;
+                const target = this.getTargetScreenPosition(renderer, data.targetX, data.targetY);
+                const screenX = target.x;
+                const screenY = target.y - 128 + 10;
 
                 this.activeBubbles.set(key, {
                     ...data,
@@ -144,15 +165,9 @@ export class TutorialOverlay {
         // Let's leash it to the TARGET anchor point to ensure it never drifts too far away
 
         for (const [key, bubble] of this.activeBubbles.entries()) {
-            // Screen Space Target Calculation
-            // We calculate where the Anchor is NOW
-            const anchorScreenX = (bubble.targetX * TILE_SIZE) + renderer.offsetX; // Center of Tile horizontally? 
-            // Wait, standard tile draw is Top-Left. 
-            // Center of tile X = +32.
-            // But our bubble graphic is 128 wide. Center is +64.
-            // So to center bubble on tile: tileX + 32 - 64 = tileX - 32.
-            const targetScreenX = (bubble.targetX * TILE_SIZE) + renderer.offsetX - 32;
-            const targetScreenY = (bubble.targetY * TILE_SIZE) + renderer.offsetY;
+            const target = this.getTargetScreenPosition(renderer, bubble.targetX, bubble.targetY);
+            const targetScreenX = target.x;
+            const targetScreenY = target.y;
 
             // Ideal Body Position (where the spring pulls to)
             const idealX = targetScreenX;
@@ -397,6 +412,14 @@ export class TutorialOverlay {
 
     findTargetsByType(renderer, gameState, typeId) {
         const results = [];
+        if (typeId === 'player' && gameState.player) {
+            return [{
+                x: gameState.player.x,
+                y: gameState.player.y,
+                entity: gameState.player,
+                type: 'player'
+            }];
+        }
         // 1. Grid Search
         if (gameState.grid) {
             for (let y = 0; y < gameState.grid.height; y++) {
@@ -418,6 +441,16 @@ export class TutorialOverlay {
                         results.push({ x, y, entity: cell, type: 'tile' });
                     }
                 }
+            }
+        }
+
+        // Takeout supply boxes can rest atop other chute boxes before reaching a grid cell.
+        if (['side_cup_box', 'wrapper_box'].includes(typeId) && gameState.currentRoomId === 'main') {
+            const box = (gameState.fallingBoxes || []).find(box =>
+                box.item?.definitionId === typeId && box.y >= 0 && box.vy === 0
+            );
+            if (box) {
+                results.push({ x: box.x, y: box.y, entity: { object: box.item }, type: 'chute' });
             }
         }
 
